@@ -19,12 +19,15 @@ package cmd
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 
 	"github.com/bloodhoundad/azurehound/v2/client"
 	"github.com/bloodhoundad/azurehound/v2/client/query"
+	"github.com/bloodhoundad/azurehound/v2/config"
 	"github.com/bloodhoundad/azurehound/v2/enums"
 	"github.com/bloodhoundad/azurehound/v2/models"
 	"github.com/bloodhoundad/azurehound/v2/panicrecovery"
@@ -65,7 +68,17 @@ func listGroups(ctx context.Context, client client.AzureClient) <-chan interface
 		defer panicrecovery.PanicRecovery()
 		defer close(out)
 		count := 0
-		for item := range client.ListAzureADGroups(ctx, query.GraphParams{Filter: "securityEnabled eq true"}) {
+		// for item := range client.ListAzureADGroups(ctx, query.GraphParams{Filter: "securityEnabled eq true"}) {
+		params := query.GraphParams{Filter: "securityEnabled eq true"}
+		// Exclude groups by displayName prefix server-side so their owners/members
+		// are never enumerated. not()/startsWith requires advanced query options,
+		// which Count=true enables ($count=true + ConsistencyLevel: eventual header).
+		if prefix, _ := config.AzGroupExcludePrefix.Value().(string); prefix != "" {
+			safe := strings.ReplaceAll(prefix, "'", "''") // OData single-quote escaping
+			params.Filter = fmt.Sprintf("securityEnabled eq true and not(startsWith(displayName,'%s'))", safe)
+			params.Count = true
+		}
+		for item := range client.ListAzureADGroups(ctx, params) {
 			if item.Error != nil {
 				log.Error(item.Error, "unable to continue processing groups")
 				return

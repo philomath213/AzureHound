@@ -132,6 +132,13 @@ var (
 		Persistent: true,
 		Default:    "",
 	}
+	AzGroupExcludePrefix = Config{
+		Name:       "exclude-group-prefix",
+		Shorthand:  "",
+		Usage:      "Exclude Azure AD groups whose displayName starts with this value (applied as a server-side $filter). Skips owners/members enumeration for those groups. Useful for ignoring automation-created groups.",
+		Persistent: true,
+		Default:    "",
+	}
 	Pprof = Config{
 		Name:       "pprof",
 		Usage:      "During graceful shutdown, prints the pprof profile with the provided name to stderr",

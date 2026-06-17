@@ -31,7 +31,7 @@ import (
 )
 
 func init() {
-	config.Init(listRootCmd, append(config.AzureConfig, config.OutputFile))
+	config.Init(listRootCmd, append(config.AzureConfig, config.OutputFile, config.AzGroupExcludePrefix))
 	rootCmd.AddCommand(listRootCmd)
 }
 
